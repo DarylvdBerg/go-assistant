@@ -57,7 +57,7 @@ func (b KeyBindings) HandleKeyPress(input tea.KeyMsg, panel Panel) (Panel, tea.C
 		panel.IsOpen = false
 		return panel, nil
 	case key.Matches(input, b.applyBrightness):
-		err := homeassistant.GetClient().ChangeBrightness(panel.Light.EntityID, uint8(panel.Light.Brightness))
+		err := homeassistant.GetClient().ChangeBrightness(panel.Light.EntityID, uint8(*panel.Light.Brightness))
 
 		if err != nil {
 			log.Printf("failed to change brightness: %v", err)
@@ -70,33 +70,33 @@ func (b KeyBindings) HandleKeyPress(input tea.KeyMsg, panel Panel) (Panel, tea.C
 		panel.IsOpen = false
 		return panel, nil
 	case key.Matches(input, b.increaseByTen):
-		if panel.Light.Brightness >= 100 {
-			panel.Light.Brightness = 100
+		if *panel.Light.Brightness >= 100 {
+			*panel.Light.Brightness = 100
 			return panel, nil
 		}
-		panel.Light.Brightness += 10
+		*panel.Light.Brightness += 10
 		return panel, nil
 	case key.Matches(input, b.decreaseByTen):
-		if panel.Light.Brightness <= 0 {
-			panel.Light.Brightness = 0
+		if *panel.Light.Brightness <= 0 {
+			*panel.Light.Brightness = 0
 			return panel, nil
 		}
-		panel.Light.Brightness -= 10
+		*panel.Light.Brightness -= 10
 		return panel, nil
 
 	case key.Matches(input, b.increaseByFive):
-		if panel.Light.Brightness >= 100 {
-			panel.Light.Brightness = 100
+		if *panel.Light.Brightness >= 100 {
+			*panel.Light.Brightness = 100
 			return panel, nil
 		}
-		panel.Light.Brightness += 5
+		*panel.Light.Brightness += 5
 		return panel, nil
 	case key.Matches(input, b.decreaseByFive):
-		if panel.Light.Brightness <= 0 {
-			panel.Light.Brightness = 0
+		if *panel.Light.Brightness <= 0 {
+			*panel.Light.Brightness = 0
 			return panel, nil
 		}
-		panel.Light.Brightness -= 5
+		*panel.Light.Brightness -= 5
 		return panel, nil
 	}
 

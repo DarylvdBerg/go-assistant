@@ -1,6 +1,7 @@
 package mappers
 
 import (
+	"math"
 	"testing"
 
 	"github.com/DarylvdBerg/go-assistant/shared/light_state"
@@ -36,34 +37,91 @@ func TestMapSupportedColorModes_SupportedModes_Contains_Brightness(t *testing.T)
 	}
 }
 
-func TestMapBrightness_FloatValue_ReturnsPercentage(t *testing.T) {
-	brightness := 128.0
+func TestMapBrightness_NumericValues_ReturnsRoundedPercentage(t *testing.T) {
+	cases := []struct {
+		name  string
+		input any
+		want  int
+	}{
+		{"float 128", 128.0, 50},
+		{"float 127", 127.0, 50},
+		{"int 64", 64, 25},
+		{"float 255", 255.0, 100},
+		{"float 1", 1.0, 0},
+	}
 
-	percentage := mapBrightness(brightness)
-	expected := int(brightness / 255 * 100)
-
-	if percentage != expected {
-		t.Errorf("Expected percentage to be %d, got %d", expected, percentage)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := mapBrightness(tc.input)
+			if got == nil {
+				t.Fatalf("Expected brightness %d, got nil", tc.want)
+			}
+			if *got != tc.want {
+				t.Errorf("Expected brightness %d, got %d", tc.want, *got)
+			}
+		})
 	}
 }
 
-func TestMapBrightness_IntValue_ReturnsPercentage(t *testing.T) {
-	brightness := 64
-
-	percentage := mapBrightness(brightness)
-	expected := int(float64(brightness) / 255 * 100)
-
-	if percentage != expected {
-		t.Errorf("Expected percentage to be %d, got %d", expected, percentage)
+func TestMapBrightness_StringValue_ReturnsNil(t *testing.T) {
+	if got := mapBrightness("78"); got != nil {
+		t.Errorf("Expected nil for invalid type, got %d", *got)
 	}
 }
 
-func TestMapBrightness_StringValue_ReturnsZero(t *testing.T) {
-	brightness := "78"
+func TestMapBrightness_NilValue_ReturnsNil(t *testing.T) {
+	if got := mapBrightness(nil); got != nil {
+		t.Errorf("Expected nil for nil value, got %d", *got)
+	}
+}
 
-	percentage := mapBrightness(brightness)
-	if percentage != 0 {
-		t.Errorf("Expected percentage to be 0 for invalid type, got %d", percentage)
+func TestMapBrightness_RoundTrip(t *testing.T) {
+	for p := 0; p <= 100; p++ {
+		haValue := math.Round(float64(p) * 255 / 100)
+		got := mapBrightness(haValue)
+		if got == nil || *got != p {
+			t.Errorf("Round trip for %d%% (HA %v) failed, got %v", p, haValue, got)
+		}
+	}
+}
+
+func TestMapToLight_OffLight_BrightnessNil(t *testing.T) {
+	entity := map[string]any{
+		"entity_id": "light.kitchen",
+		"state":     "off",
+		"attributes": map[string]any{
+			"friendly_name":         "Kitchen",
+			"brightness":            nil,
+			"supported_color_modes": []any{"brightness"},
+		},
+	}
+
+	light := MapToLight(entity)
+	if light == nil {
+		t.Fatalf("Expected a light, got nil")
+	}
+	if light.Brightness != nil {
+		t.Errorf("Expected Brightness to be nil, got %d", *light.Brightness)
+	}
+}
+
+func TestMapToLight_OnLight_BrightnessMapped(t *testing.T) {
+	entity := map[string]any{
+		"entity_id": "light.kitchen",
+		"state":     "on",
+		"attributes": map[string]any{
+			"friendly_name":         "Kitchen",
+			"brightness":            128.0,
+			"supported_color_modes": []any{"brightness"},
+		},
+	}
+
+	light := MapToLight(entity)
+	if light == nil {
+		t.Fatalf("Expected a light, got nil")
+	}
+	if light.Brightness == nil || *light.Brightness != 50 {
+		t.Errorf("Expected Brightness to be 50, got %v", light.Brightness)
 	}
 }
 

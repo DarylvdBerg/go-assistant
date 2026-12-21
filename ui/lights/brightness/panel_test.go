@@ -9,8 +9,9 @@ import (
 )
 
 func TestNewBrightnessPanel(t *testing.T) {
+	brightnessValue := 75
 	light := models.Light{
-		EntityID: "1", State: light_state.On, FriendlyName: "Living Room Light", Brightness: 75,
+		EntityID: "1", State: light_state.On, FriendlyName: "Living Room Light", Brightness: &brightnessValue,
 	}
 
 	panel := InitializeNewBrightnessPanel(light)
