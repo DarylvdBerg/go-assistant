@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"strings"
 
 	"github.com/DarylvdBerg/go-assistant/internal/mappers"
 	"github.com/DarylvdBerg/go-assistant/shared/models"
@@ -12,11 +13,12 @@ import (
 
 const (
 	ListLightsPath      = "/api/states"
-	LightActionPath     = "/api/services/light/%s"
+	EntityActionPath    = "/api/services/%s/%s"
 	LightBrightnessPath = "/api/services/light/turn_on"
 )
 
-// ListLights retrieves all entities starting with "light." and maps them to our Light model.
+// ListLights retrieves all light entities, plus switches that look like lights (e.g. smart plugs with a lamp attached),
+// and maps them to our Light model.
 func (hc *HaClient) ListLights() ([]models.Light, error) {
 	res, err := hc.Request("GET", ListLightsPath, nil)
 
@@ -51,9 +53,15 @@ func (hc *HaClient) ListLights() ([]models.Light, error) {
 	return lights, nil
 }
 
-// ToggleLightState toggles the state of a light entity based on the provided action ("turn_on" or "turn_off").
+// ToggleLightState toggles the state of a light or switch entity based on the provided action ("turn_on" or "turn_off").
+// The Home Assistant service domain is derived from the entity ID.
 func (hc *HaClient) ToggleLightState(entityID string, action string) error {
-	path := fmt.Sprintf(LightActionPath, action)
+	domain, _, _ := strings.Cut(entityID, ".")
+	if domain != "light" && domain != "switch" {
+		return fmt.Errorf("unsupported entity domain %q for %s", domain, entityID)
+	}
+
+	path := fmt.Sprintf(EntityActionPath, domain, action)
 	body := map[string]any{
 		"entity_id": entityID,
 	}
