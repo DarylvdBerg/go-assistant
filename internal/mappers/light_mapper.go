@@ -20,7 +20,7 @@ var lightKeywords = []string{"light", "lamp", "licht"}
 
 // configSwitchSuffixes mark a plug's configuration switches, which Home Assistant names after the device
 // and would otherwise inherit its light keyword.
-var configSwitchSuffixes = []string{"_child_lock", "_led", "_indicator", "_power_on_behavior"}
+var configSwitchSuffixes = []string{"_child_lock", "_indicator", "_power_on_behavior"}
 
 // isLightLike reports whether an entity should be listed as a light: every light, plus switches whose
 // object id or friendly name contains a light keyword, unless the switch is a device configuration switch.

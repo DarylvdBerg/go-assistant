@@ -108,7 +108,7 @@ func TestIsLightLike(t *testing.T) {
 		{"switch.ikea_of_sweden_grillplats_plug_child_lock", "Grillplats plug Child lock", false},
 		{"switch.ikea_of_sweden_grillplats_plug_child_lock", "Living room lamp Child lock", false},
 		{"switch.christmas_light_child_lock", "Christmas light Child lock", false},
-		{"switch.christmas_light_led", "Christmas light LED", false},
+		{"switch.christmas_light_led", "Christmas light LED", true},
 		{"switch.christmas_light_led_indicator", "Christmas light LED indicator", false},
 		{"switch.coffee_machine", "Coffee machine", false},
 		{"sensor.lamp_power", "Lamp power", false},
