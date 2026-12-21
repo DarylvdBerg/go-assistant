@@ -17,6 +17,13 @@ type Panel struct {
 }
 
 func InitializeNewBrightnessPanel(light models.Light) *Panel {
+	// The panel owns its own brightness value so edits do not leak into the list item before they are applied.
+	brightness := 0
+	if light.Brightness != nil {
+		brightness = *light.Brightness
+	}
+	light.Brightness = &brightness
+
 	return &Panel{
 		Panel: base.InitializeNewBasePanel(light),
 		keys:  NewBrightnessKeyBindings(),

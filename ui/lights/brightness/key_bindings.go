@@ -70,36 +70,24 @@ func (b KeyBindings) HandleKeyPress(input tea.KeyMsg, panel Panel) (Panel, tea.C
 		panel.IsOpen = false
 		return panel, nil
 	case key.Matches(input, b.increaseByTen):
-		if *panel.Light.Brightness >= 100 {
-			*panel.Light.Brightness = 100
-			return panel, nil
-		}
-		*panel.Light.Brightness += 10
+		stepBrightness(&panel, 10)
 		return panel, nil
 	case key.Matches(input, b.decreaseByTen):
-		if *panel.Light.Brightness <= 0 {
-			*panel.Light.Brightness = 0
-			return panel, nil
-		}
-		*panel.Light.Brightness -= 10
+		stepBrightness(&panel, -10)
 		return panel, nil
-
 	case key.Matches(input, b.increaseByFive):
-		if *panel.Light.Brightness >= 100 {
-			*panel.Light.Brightness = 100
-			return panel, nil
-		}
-		*panel.Light.Brightness += 5
+		stepBrightness(&panel, 5)
 		return panel, nil
 	case key.Matches(input, b.decreaseByFive):
-		if *panel.Light.Brightness <= 0 {
-			*panel.Light.Brightness = 0
-			return panel, nil
-		}
-		*panel.Light.Brightness -= 5
+		stepBrightness(&panel, -5)
 		return panel, nil
 	}
 
 	var cmd tea.Cmd
 	return panel, cmd
+}
+
+// stepBrightness changes the panel's brightness by delta, clamped to 0-100.
+func stepBrightness(panel *Panel, delta int) {
+	*panel.Light.Brightness = max(0, min(100, *panel.Light.Brightness+delta))
 }
