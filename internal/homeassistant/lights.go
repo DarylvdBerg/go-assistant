@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
+	"net/http"
 	"strings"
 
 	"github.com/DarylvdBerg/go-assistant/internal/mappers"
@@ -13,6 +15,7 @@ import (
 
 const (
 	ListLightsPath      = "/api/states"
+	GetLightPath        = "/api/states/%s"
 	EntityActionPath    = "/api/services/%s/%s"
 	LightBrightnessPath = "/api/services/light/turn_on"
 )
@@ -53,6 +56,37 @@ func (hc *HaClient) ListLights() ([]models.Light, error) {
 	return lights, nil
 }
 
+// GetLight retrieves the current state of a single light entity from Home Assistant.
+func (hc *HaClient) GetLight(entityID string) (*models.Light, error) {
+	res, err := hc.Request("GET", fmt.Sprintf(GetLightPath, entityID), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func(Body io.ReadCloser) {
+		if err := Body.Close(); err != nil {
+			log.Println(err)
+		}
+	}(res.Body)
+
+	if res.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(res.Body)
+		return nil, fmt.Errorf("Home Assistant error (status %d): %s", res.StatusCode, string(b))
+	}
+
+	var entity map[string]any
+	if err := json.NewDecoder(res.Body).Decode(&entity); err != nil {
+		return nil, err
+	}
+
+	light := mappers.MapToLight(entity)
+	if light == nil {
+		return nil, fmt.Errorf("entity %q is not a valid light", entityID)
+	}
+
+	return light, nil
+}
+
 // ToggleLightState toggles the state of a light or switch entity based on the provided action ("turn_on" or "turn_off").
 // The Home Assistant service domain is derived from the entity ID.
 func (hc *HaClient) ToggleLightState(entityID string, action string) error {
@@ -71,13 +105,10 @@ func (hc *HaClient) ToggleLightState(entityID string, action string) error {
 
 // ChangeBrightness changes the brightness of a light entity to the specified value (0-100).
 func (hc *HaClient) ChangeBrightness(entityID string, brightness uint8) error {
-	// The brightness value in home assistant is 255 for 100% and 2.5 for 1%, hence why we do the calculation.
-	rightHand := float32(brightness) / 100
-	brightnessValue := rightHand * 255
-
+	// Home Assistant expects an integer from 0-255, so convert the percentage and round to the nearest value.
 	body := map[string]any{
 		"entity_id":  entityID,
-		"brightness": brightnessValue,
+		"brightness": int(math.Round(float64(brightness) / 100 * 255)),
 	}
 
 	return hc.callAction(LightBrightnessPath, body)
