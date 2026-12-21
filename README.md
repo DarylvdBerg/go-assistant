@@ -11,6 +11,8 @@ No worries! `go-assistant` is your friendly command-line sidekick, to control yo
 - Adjust brightness
 - Adjust color temperature (if supported by the light)
 
+Smart plugs (`switch.*` entities) are listed alongside your lights when their entity ID or name contains `light`, `lamp` or `licht` (case-insensitive). They can be toggled on / off; brightness and temperature are not available for them. A plug whose entity ID has no keyword shows up once its name in Home Assistant contains one.
+
 # Installation
 
 ```
