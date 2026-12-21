@@ -14,8 +14,8 @@ type Light struct {
 	State light_state.State
 	// FriendlyName is the human-readable name of the light
 	FriendlyName string
-	// Brightness indicates the brightness of the light from 0-255
-	Brightness int
+	// Brightness indicates the brightness of the light as a percentage from 0-100, nil when Home Assistant reports none (e.g. the light is off)
+	Brightness *int
 	// SupportedColorModes indicates which color modes the light supports
 	SupportedColorModes []supported_color_modes.SupportedColorModes
 	// ColorTemp holds information about the color temperature of the light, nil if the light does not support color temperature

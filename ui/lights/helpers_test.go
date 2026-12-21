@@ -11,8 +11,8 @@ import (
 
 func TestGetSelectedLight(t *testing.T) {
 	lights := []models.Light{
-		{"1", light_state.On, "Light", 100, []supported_color_modes.SupportedColorModes{supported_color_modes.Brightness}, nil},
-		{"2", light_state.Off, "Light2", 50, []supported_color_modes.SupportedColorModes{supported_color_modes.Brightness}, nil},
+		{EntityID: "1", State: light_state.On, FriendlyName: "Light", Brightness: intPtr(100), SupportedColorModes: []supported_color_modes.SupportedColorModes{supported_color_modes.Brightness}},
+		{EntityID: "2", State: light_state.Off, FriendlyName: "Light2", Brightness: intPtr(50), SupportedColorModes: []supported_color_modes.SupportedColorModes{supported_color_modes.Brightness}},
 	}
 
 	overview := InitLightOverview(lights)
@@ -31,7 +31,7 @@ func TestUpdateLightState(t *testing.T) {
 			EntityID:     "1",
 			State:        light_state.On,
 			FriendlyName: "Light",
-			Brightness:   100,
+			Brightness:   intPtr(100),
 		},
 	}
 
@@ -60,7 +60,7 @@ func TestUpdateLightState(t *testing.T) {
 
 func TestInitializeLightList(t *testing.T) {
 	lights := []models.Light{
-		{"1", light_state.On, "Light", 100, []supported_color_modes.SupportedColorModes{supported_color_modes.Brightness}, nil},
+		{EntityID: "1", State: light_state.On, FriendlyName: "Light", Brightness: intPtr(100), SupportedColorModes: []supported_color_modes.SupportedColorModes{supported_color_modes.Brightness}},
 	}
 
 	list := initializeLightList(lights)
@@ -73,3 +73,5 @@ func TestInitializeLightList(t *testing.T) {
 		t.Errorf("InitializeLightList() returned item %+v, expected %+v", list.Items()[0], lights[0])
 	}
 }
+
+func intPtr(v int) *int { return &v }

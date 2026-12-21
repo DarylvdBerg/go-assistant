@@ -9,7 +9,7 @@ import (
 
 func TestInitLightOverview(t *testing.T) {
 	lights := []models.Light{
-		{"1", light_state.On, "Light", 100, nil, nil},
+		{EntityID: "1", State: light_state.On, FriendlyName: "Light", Brightness: intPtr(100)},
 	}
 
 	overview := InitLightOverview(lights)

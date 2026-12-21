@@ -11,6 +11,11 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+// fetchLight re-reads a single light from Home Assistant. Variable so tests can replace it.
+var fetchLight = func(entityID string) (*models.Light, error) {
+	return homeassistant.GetClient().GetLight(entityID)
+}
+
 // showHint shows a short status message in the list's title bar.
 func (e *LightList) showHint(msg string) tea.Cmd { return e.list.NewStatusMessage(msg) }
 

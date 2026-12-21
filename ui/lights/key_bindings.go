@@ -19,8 +19,13 @@ type KeyBindings struct {
 	temperatureControl key.Binding
 }
 
-// HintNotSupported is shown when an action is not available for the selected device (e.g. brightness on a smart plug).
-const HintNotSupported = "Not supported for this device"
+// Hints shown in the list's status bar when a panel cannot be opened.
+const (
+	HintNotSupported        = "Not supported for this device"
+	HintTurnOnForBrightness = "Turn the light on to adjust brightness"
+	HintNoBrightnessControl = "This light has no brightness control"
+	HintReadFailed          = "Could not read light state from Home Assistant"
+)
 
 var TurnOnAction = "turn_" + light_state.On.StringValue()
 var TurnOffAction = "turn_" + light_state.Off.StringValue()
@@ -56,11 +61,22 @@ func (l *KeyBindings) HandleKeyPress(input tea.KeyMsg, lightList LightList) (tea
 		}
 
 		if light.IsSwitch() {
-			cmd := lightList.showHint(HintNotSupported)
+			return lightList, lightList.showHint(HintNotSupported)
+		}
+
+		fresh, cmd, ok := refreshLight(&lightList, light.EntityID)
+		if !ok {
 			return lightList, cmd
 		}
 
-		dialog := brightness.InitializeNewBrightnessPanel(*light)
+		if fresh.Brightness == nil {
+			if fresh.State == light_state.On {
+				return lightList, lightList.showHint(HintNoBrightnessControl)
+			}
+			return lightList, lightList.showHint(HintTurnOnForBrightness)
+		}
+
+		dialog := brightness.InitializeNewBrightnessPanel(*fresh)
 		dialog.OnApply = lightList.updateLightState
 
 		lightList.brightnessPanel = dialog
@@ -72,18 +88,23 @@ func (l *KeyBindings) HandleKeyPress(input tea.KeyMsg, lightList LightList) (tea
 		}
 
 		if light.IsSwitch() {
-			cmd := lightList.showHint(HintNotSupported)
+			return lightList, lightList.showHint(HintNotSupported)
+		}
+
+		fresh, cmd, ok := refreshLight(&lightList, light.EntityID)
+		if !ok {
 			return lightList, cmd
 		}
 
-		if !slices.Contains(light.SupportedColorModes, supported_color_modes.ColorTemp) {
+		if !slices.Contains(fresh.SupportedColorModes, supported_color_modes.ColorTemp) || fresh.ColorTemp == nil {
 			return lightList, nil
 		}
 
-		dialog := temperature.InitializeNewTemperaturePanel(*light)
+		dialog := temperature.InitializeNewTemperaturePanel(*fresh)
 		dialog.OnApply = lightList.updateLightState
 
 		lightList.temperaturePanel = dialog
+		return lightList, nil
 	}
 
 	var cmd tea.Cmd
@@ -101,4 +122,21 @@ func (l *KeyBindings) getLight(lightList LightList) (*models.Light, bool) {
 		return nil, false
 	}
 	return light, true
+}
+
+// refreshLight re-reads the light from Home Assistant and updates its list item.
+// It returns ok=false when no panel should be opened, together with a hint command if there is one to show.
+func refreshLight(lightList *LightList, entityID string) (*models.Light, tea.Cmd, bool) {
+	fresh, err := fetchLight(entityID)
+	if err != nil {
+		return nil, lightList.showHint(HintReadFailed), false
+	}
+
+	lightList.updateLightState(fresh)
+
+	if fresh.State == light_state.Unavailable {
+		return nil, nil, false
+	}
+
+	return fresh, nil, true
 }

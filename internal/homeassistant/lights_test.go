@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/DarylvdBerg/go-assistant/internal/client"
+	"github.com/DarylvdBerg/go-assistant/shared/light_state"
 )
 
 func newTestClient(t *testing.T, handler http.HandlerFunc) *HaClient {
@@ -95,6 +96,136 @@ func TestListLights_IncludesLightLikeSwitches(t *testing.T) {
 	for i, id := range want {
 		if lights[i].EntityID != id {
 			t.Errorf("Expected lights[%d] to be %s, got %s", i, id, lights[i].EntityID)
+		}
+	}
+}
+
+func writeJSON(t *testing.T, w http.ResponseWriter, v any) {
+	t.Helper()
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		t.Errorf("failed to encode response: %v", err)
+	}
+}
+
+func lightEntity(state string, brightness any) map[string]any {
+	return map[string]any{
+		"entity_id": "light.kitchen",
+		"state":     state,
+		"attributes": map[string]any{
+			"friendly_name":         "Kitchen",
+			"brightness":            brightness,
+			"supported_color_modes": []any{"brightness"},
+		},
+	}
+}
+
+func TestGetLight_ReturnsMappedLight(t *testing.T) {
+	hc := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			t.Errorf("Expected method GET, got %s", r.Method)
+		}
+		if r.URL.Path != "/api/states/light.kitchen" {
+			t.Errorf("Expected path /api/states/light.kitchen, got %s", r.URL.Path)
+		}
+		writeJSON(t, w, lightEntity("on", 128))
+	})
+
+	light, err := hc.GetLight("light.kitchen")
+	if err != nil {
+		t.Fatalf("Expected no error, got %v", err)
+	}
+	if light == nil {
+		t.Fatalf("Expected a light, got nil")
+	}
+	if light.Brightness == nil || *light.Brightness != 50 {
+		t.Errorf("Expected Brightness 50, got %v", light.Brightness)
+	}
+	if light.State != light_state.On {
+		t.Errorf("Expected state On, got %s", light.State.StringValue())
+	}
+}
+
+func TestGetLight_OffLight_BrightnessNil(t *testing.T) {
+	hc := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(t, w, lightEntity("off", nil))
+	})
+
+	light, err := hc.GetLight("light.kitchen")
+	if err != nil {
+		t.Fatalf("Expected no error, got %v", err)
+	}
+	if light == nil {
+		t.Fatalf("Expected a light, got nil")
+	}
+	if light.Brightness != nil {
+		t.Errorf("Expected Brightness nil, got %d", *light.Brightness)
+	}
+	if light.State != light_state.Off {
+		t.Errorf("Expected state Off, got %s", light.State.StringValue())
+	}
+}
+
+func TestGetLight_NotFound_ReturnsError(t *testing.T) {
+	hc := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"message":"Entity not found."}`, http.StatusNotFound)
+	})
+
+	light, err := hc.GetLight("light.kitchen")
+	if err == nil {
+		t.Fatalf("Expected an error, got nil")
+	}
+	if light != nil {
+		t.Errorf("Expected nil light on error, got %+v", light)
+	}
+}
+
+func TestGetLight_NotALight_ReturnsError(t *testing.T) {
+	hc := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(t, w, map[string]any{
+			"entity_id":  "sensor.x",
+			"state":      "12",
+			"attributes": map[string]any{"friendly_name": "X"},
+		})
+	})
+
+	light, err := hc.GetLight("sensor.x")
+	if err == nil {
+		t.Fatalf("Expected an error, got nil")
+	}
+	if light != nil {
+		t.Errorf("Expected nil light on error, got %+v", light)
+	}
+}
+
+func TestChangeBrightness_SendsRoundedValue(t *testing.T) {
+	cases := []struct {
+		percent uint8
+		want    float64
+	}{
+		{50, 128},
+		{100, 255},
+	}
+
+	for _, tc := range cases {
+		var gotPath string
+		var gotBody map[string]any
+		hc := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			gotPath = r.URL.Path
+			if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
+				t.Errorf("failed to decode request body: %v", err)
+			}
+			w.WriteHeader(http.StatusOK)
+		})
+
+		if err := hc.ChangeBrightness("light.kitchen", tc.percent); err != nil {
+			t.Fatalf("Expected no error, got %v", err)
+		}
+		if gotPath != "/api/services/light/turn_on" {
+			t.Errorf("Expected path /api/services/light/turn_on, got %s", gotPath)
+		}
+		if gotBody["brightness"] != tc.want {
+			t.Errorf("Brightness %d%%: expected %v, got %v", tc.percent, tc.want, gotBody["brightness"])
 		}
 	}
 }

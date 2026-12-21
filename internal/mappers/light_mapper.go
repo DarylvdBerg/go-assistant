@@ -2,6 +2,7 @@ package mappers
 
 import (
 	"log"
+	"math"
 	"slices"
 	"strings"
 
@@ -88,9 +89,7 @@ func MapToLight(entity map[string]any) *models.Light {
 		light.SupportedColorModes = mapSupportedColorModes(supportedModes)
 	}
 
-	if brightness, ok := attrs["brightness"]; ok {
-		light.Brightness = mapBrightness(brightness)
-	}
+	light.Brightness = mapBrightness(attrs["brightness"])
 
 	if slices.Contains(light.SupportedColorModes, supported_color_modes.ColorTemp) {
 		light.ColorTemp = mapColorTemp(attrs)
@@ -121,16 +120,21 @@ func mapSupportedColorModes(entries []any) []supported_color_modes.SupportedColo
 	return modes
 }
 
-// mapBrightness maps a brightness value from 0-255 to a percentage value from 0-100
-func mapBrightness(brightnessValue any) int {
+// mapBrightness maps a brightness value from 0-255 to a percentage value from 0-100.
+// It returns nil when Home Assistant reports no (numeric) brightness, e.g. for a light that is off.
+func mapBrightness(brightnessValue any) *int {
+	var raw float64
 	switch v := brightnessValue.(type) {
 	case float64:
-		return int(v / 255 * 100)
+		raw = v
 	case int:
-		return int(float64(v) / 255 * 100)
+		raw = float64(v)
 	default:
-		return 0
+		return nil
 	}
+
+	percentage := int(math.Round(raw / 255 * 100))
+	return &percentage
 }
 
 // mapColorTemp maps color temperature attributes to a ColorTemp model
