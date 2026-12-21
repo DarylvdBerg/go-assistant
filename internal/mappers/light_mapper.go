@@ -18,8 +18,12 @@ const (
 // lightKeywords mark a switch as light-like when found in its entity ID or friendly name (English and Dutch).
 var lightKeywords = []string{"light", "lamp", "licht"}
 
+// configSwitchSuffixes mark a plug's configuration switches, which Home Assistant names after the device
+// and would otherwise inherit its light keyword.
+var configSwitchSuffixes = []string{"_child_lock", "_led", "_indicator", "_power_on_behavior"}
+
 // isLightLike reports whether an entity should be listed as a light: every light, plus switches whose
-// object id or friendly name contains a light keyword.
+// object id or friendly name contains a light keyword, unless the switch is a device configuration switch.
 func isLightLike(entityID, friendlyName string) bool {
 	if objectID, ok := strings.CutPrefix(entityID, LightsPart); ok {
 		return objectID != ""
@@ -31,6 +35,12 @@ func isLightLike(entityID, friendlyName string) bool {
 	}
 
 	objectID = strings.ToLower(objectID)
+	for _, suffix := range configSwitchSuffixes {
+		if strings.HasSuffix(objectID, suffix) {
+			return false
+		}
+	}
+
 	friendlyName = strings.ToLower(friendlyName)
 	for _, keyword := range lightKeywords {
 		if strings.Contains(objectID, keyword) || strings.Contains(friendlyName, keyword) {
