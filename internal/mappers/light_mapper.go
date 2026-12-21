@@ -3,6 +3,7 @@ package mappers
 import (
 	"log"
 	"slices"
+	"strings"
 
 	"github.com/DarylvdBerg/go-assistant/shared/light_state"
 	"github.com/DarylvdBerg/go-assistant/shared/models"
@@ -11,20 +12,40 @@ import (
 
 const (
 	LightsPart = "light."
+	SwitchPart = "switch."
 )
+
+// lightKeywords mark a switch as light-like when found in its entity ID or friendly name (English and Dutch).
+var lightKeywords = []string{"light", "lamp", "licht"}
+
+// isLightLike reports whether an entity should be listed as a light: every light, plus switches whose
+// object id or friendly name contains a light keyword.
+func isLightLike(entityID, friendlyName string) bool {
+	if objectID, ok := strings.CutPrefix(entityID, LightsPart); ok {
+		return objectID != ""
+	}
+
+	objectID, ok := strings.CutPrefix(entityID, SwitchPart)
+	if !ok {
+		return false
+	}
+
+	objectID = strings.ToLower(objectID)
+	friendlyName = strings.ToLower(friendlyName)
+	for _, keyword := range lightKeywords {
+		if strings.Contains(objectID, keyword) || strings.Contains(friendlyName, keyword) {
+			return true
+		}
+	}
+
+	return false
+}
 
 func MapToLight(entity map[string]any) *models.Light {
 	id, ok := entity["entity_id"].(string)
-	if !ok || len(id) <= 6 || id[:6] != LightsPart {
-		return nil
-	}
-
-	stateAttr, ok := entity["state"].(string)
 	if !ok {
 		return nil
 	}
-
-	state := light_state.EnumValue(stateAttr)
 
 	attrs, ok := entity["attributes"].(map[string]any)
 	if !ok {
@@ -35,6 +56,17 @@ func MapToLight(entity map[string]any) *models.Light {
 	if !ok {
 		return nil
 	}
+
+	if !isLightLike(id, name) {
+		return nil
+	}
+
+	stateAttr, ok := entity["state"].(string)
+	if !ok {
+		return nil
+	}
+
+	state := light_state.EnumValue(stateAttr)
 
 	light := &models.Light{
 		EntityID:     id,
