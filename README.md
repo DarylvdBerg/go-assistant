@@ -16,7 +16,7 @@ Smart plugs (`switch.*` entities) are listed alongside your lights when their en
 # Installation
 
 ```
-go install github.com/DarylvdBerg/go-assistant@v1.0.0
+go install github.com/DarylvdBerg/go-assistant@v1.1.1
 ```
 
 # Initialization & Configuration
