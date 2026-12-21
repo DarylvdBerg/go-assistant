@@ -8,7 +8,11 @@ import (
 	"github.com/DarylvdBerg/go-assistant/shared/models"
 	"github.com/DarylvdBerg/go-assistant/ui/style"
 	"github.com/charmbracelet/bubbles/list"
+	tea "github.com/charmbracelet/bubbletea"
 )
+
+// showHint shows a short status message in the list's title bar.
+func (e *LightList) showHint(msg string) tea.Cmd { return e.list.NewStatusMessage(msg) }
 
 func (e LightList) getSelectedLight() *models.Light {
 	selectedItem := e.list.SelectedItem()
