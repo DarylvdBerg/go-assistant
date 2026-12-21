@@ -3,6 +3,7 @@ package mappers
 import (
 	"testing"
 
+	"github.com/DarylvdBerg/go-assistant/shared/light_state"
 	"github.com/DarylvdBerg/go-assistant/shared/supported_color_modes"
 )
 
@@ -87,5 +88,103 @@ func TestMapColorTemp_NoMaxTemp_ReturnNil(t *testing.T) {
 
 	if colorTemp != nil {
 		t.Errorf("Expected colorTemp to be nil when max_color_temp_kelvin is missing")
+	}
+}
+
+func TestIsLightLike(t *testing.T) {
+	tests := []struct {
+		id   string
+		name string
+		want bool
+	}{
+		{"light.kitchen", "Kitchen", true},
+		{"light.", "x", false},
+		{"switch.christmas_light", "Christmas tree", true},
+		{"switch.ikea_of_sweden_grillplats_plug", "Living room lamp", true},
+		{"switch.ikea_of_sweden_grillplats_plug", "IKEA of Sweden GRILLPLATS plug", false},
+		{"switch.kerst", "Kerst LICHT", true},
+		{"switch.hal", "Hal Verlichting", true},
+		{"switch.woonkamer", "Staande Lampen", true},
+		{"switch.ikea_of_sweden_grillplats_plug_child_lock", "Grillplats plug Child lock", false},
+		{"switch.ikea_of_sweden_grillplats_plug_child_lock", "Living room lamp Child lock", false},
+		{"switch.christmas_light_child_lock", "Christmas light Child lock", false},
+		{"switch.christmas_light_led", "Christmas light LED", true},
+		{"switch.christmas_light_led_indicator", "Christmas light LED indicator", false},
+		{"switch.coffee_machine", "Coffee machine", false},
+		{"sensor.lamp_power", "Lamp power", false},
+		{"binary_sensor.light_motion", "Light motion", false},
+		{"automation.lights_off", "Lights off", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.id+"/"+tt.name, func(t *testing.T) {
+			if got := isLightLike(tt.id, tt.name); got != tt.want {
+				t.Errorf("isLightLike(%q, %q) = %v, want %v", tt.id, tt.name, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestMapToLight_LightLikeSwitch_Mapped(t *testing.T) {
+	entity := map[string]any{
+		"entity_id": "switch.christmas_light",
+		"state":     "on",
+		"attributes": map[string]any{
+			"friendly_name": "Christmas light",
+		},
+	}
+
+	light := MapToLight(entity)
+
+	if light == nil {
+		t.Fatal("Expected light-like switch to be mapped, got nil")
+	}
+	if light.State != light_state.On {
+		t.Errorf("Expected state to be On, got %v", light.State)
+	}
+	if !light.IsSwitch() {
+		t.Errorf("Expected IsSwitch to be true for %s", light.EntityID)
+	}
+	if len(light.SupportedColorModes) != 0 {
+		t.Errorf("Expected no supported color modes, got %d", len(light.SupportedColorModes))
+	}
+	if light.ColorTemp != nil {
+		t.Errorf("Expected ColorTemp to be nil for a switch")
+	}
+}
+
+func TestMapToLight_PlainSwitch_Nil(t *testing.T) {
+	entity := map[string]any{
+		"entity_id": "switch.coffee_machine",
+		"state":     "on",
+		"attributes": map[string]any{
+			"friendly_name": "Coffee machine",
+		},
+	}
+
+	if light := MapToLight(entity); light != nil {
+		t.Errorf("Expected plain switch to be skipped, got %+v", light)
+	}
+}
+
+func TestMapToLight_Light_StillMapped(t *testing.T) {
+	entity := map[string]any{
+		"entity_id": "light.kitchen",
+		"state":     "off",
+		"attributes": map[string]any{
+			"friendly_name": "Kitchen",
+		},
+	}
+
+	light := MapToLight(entity)
+
+	if light == nil {
+		t.Fatal("Expected light to be mapped, got nil")
+	}
+	if light.EntityID != "light.kitchen" {
+		t.Errorf("Expected entity id light.kitchen, got %s", light.EntityID)
+	}
+	if light.IsSwitch() {
+		t.Errorf("Expected IsSwitch to be false for a light")
 	}
 }

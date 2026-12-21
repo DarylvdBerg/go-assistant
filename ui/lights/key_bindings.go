@@ -19,6 +19,9 @@ type KeyBindings struct {
 	temperatureControl key.Binding
 }
 
+// HintNotSupported is shown when an action is not available for the selected device (e.g. brightness on a smart plug).
+const HintNotSupported = "Not supported for this device"
+
 var TurnOnAction = "turn_" + light_state.On.StringValue()
 var TurnOffAction = "turn_" + light_state.Off.StringValue()
 
@@ -26,7 +29,7 @@ func NewLightListKeyMap() *KeyBindings {
 	return &KeyBindings{
 		toggleLight: key.NewBinding(
 			key.WithKeys("p"),
-			key.WithHelp("p", "Toggle light on/off"),
+			key.WithHelp("p", "Toggle on/off"),
 		),
 		brightnessControl: key.NewBinding(
 			key.WithKeys("b"),
@@ -52,6 +55,11 @@ func (l *KeyBindings) HandleKeyPress(input tea.KeyMsg, lightList LightList) (tea
 			return lightList, nil
 		}
 
+		if light.IsSwitch() {
+			cmd := lightList.showHint(HintNotSupported)
+			return lightList, cmd
+		}
+
 		dialog := brightness.InitializeNewBrightnessPanel(*light)
 		dialog.OnApply = lightList.updateLightState
 
@@ -61,6 +69,11 @@ func (l *KeyBindings) HandleKeyPress(input tea.KeyMsg, lightList LightList) (tea
 		light, ok := l.getLight(lightList)
 		if !ok {
 			return lightList, nil
+		}
+
+		if light.IsSwitch() {
+			cmd := lightList.showHint(HintNotSupported)
+			return lightList, cmd
 		}
 
 		if !slices.Contains(light.SupportedColorModes, supported_color_modes.ColorTemp) {
